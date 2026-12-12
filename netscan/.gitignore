@@ -1,0 +1,24 @@
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets / local config
+.env
+
+# Scan report output files (these contain info about YOUR network - don't publish them!)
+# Note: we do NOT ignore all *.txt because requirements.txt must be committed.
+netscan_report*.txt
+reports/
+
+# Editor / OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
