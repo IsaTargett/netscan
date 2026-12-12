@@ -21,7 +21,9 @@ scripts). You are responsible for how you use this tool.
 3. Looks up each MAC's manufacturer (OUI prefix) via `mac-vendor-lookup`.
 4. Tries a reverse-DNS hostname lookup (shows `-` when there's none).
 5. Scans common ports with a thread pool and shows a progress bar.
-6. Opens a "Save As" dialog (or asks in the terminal) and writes an aligned report.
+6. Asks you to pick a **folder** (dialog, or a terminal prompt if no display) and saves an aligned
+   report there, named automatically from your Wi-Fi name, date and time, e.g.
+   `MyWiFi_2026-12-12_1409.txt`. On Ethernet or if the name can't be read, it uses `Network`.
 
 Deliberately **not** included: OS fingerprinting, device type/model detection,
 exploitation, vulnerability scanning, or any packet injection beyond ARP discovery.
@@ -52,7 +54,7 @@ ARP scanning uses raw sockets, which need elevated privileges.
 - **Windows:** open the terminal with **Run as administrator**.
 
 If you forget, the tool prints a short explanation instead of crashing.
-(Under `sudo` the Save As dialog may not open; use `--output` or the terminal prompt.)
+(Under `sudo` the folder dialog may not open; use `--output` or the terminal prompt.)
 
 ## Usage
 
@@ -61,7 +63,8 @@ sudo .venv/bin/python main.py                               # auto-detect, scan,
 sudo .venv/bin/python main.py --subnet 192.168.1.0/24       # choose the range yourself
 sudo .venv/bin/python main.py --ports 22,80,443,8000-8100   # custom ports (lists and ranges)
 sudo .venv/bin/python main.py --timeout 0.5                 # seconds per connection attempt
-sudo .venv/bin/python main.py --output report.txt           # skip the Save As dialog
+sudo .venv/bin/python main.py --output ~/Scans              # save into a folder, name auto-generated
+sudo .venv/bin/python main.py --output myscan               # or a file name (.txt added for you)
 sudo .venv/bin/python main.py --no-ports                    # host discovery only
 python main.py --subnet 203.0.113.0/28 --i-have-permission  # skip the public-range prompt
 ```
@@ -71,7 +74,7 @@ python main.py --subnet 203.0.113.0/28 --i-have-permission  # skip the public-ra
 | `--subnet CIDR` | Override auto-detection. |
 | `--ports LIST` | Ports to scan, e.g. `22,80,443` or `1-1024`. Default: 21, 22, 23, 25, 53, 80, 110, 139, 143, 443, 445, 3306, 3389, 8080. |
 | `--timeout SECONDS` | Per-connection timeout (default 0.8). |
-| `--output FILE` | Save the report here instead of showing the dialog. |
+| `--output PATH` | Skip the dialog. A folder gets an auto-generated filename; a filename is used as given, with `.txt` added if missing. |
 | `--no-ports` | Skip port scanning. |
 | `--i-have-permission` | Skip the "type yes" prompt for public ranges. |
 
