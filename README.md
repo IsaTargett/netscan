@@ -133,6 +133,7 @@ python main.py --output "C:\Users\You\Scans"           # skip the dialog, save i
 python main.py --output myscan                         # or a file name (.txt is added for you)
 python main.py --no-ports                              # host discovery only
 python main.py --subnet 203.0.113.0/28 --i-have-permission   # skip the public-range prompt
+python main.py --silent --output "C:\Users\You\Scans"  # quiet, throttled, non-interactive run
 ```
 
 If `python` doesn't use your venv, run `.venv\Scripts\python.exe main.py ...` instead.
@@ -148,6 +149,7 @@ sudo .venv/bin/python main.py --output ~/Scans               # skip the dialog, 
 sudo .venv/bin/python main.py --output myscan                # or a file name (.txt is added for you)
 sudo .venv/bin/python main.py --no-ports                     # host discovery only
 .venv/bin/python main.py --subnet 203.0.113.0/28 --i-have-permission   # skip the public-range prompt
+sudo .venv/bin/python main.py --silent --output ~/Scans      # quiet, throttled, non-interactive run
 ```
 
 > **Public ranges don't need admin/sudo.** ARP only works on your own LAN, so ranges
@@ -164,8 +166,9 @@ sudo .venv/bin/python main.py --no-ports                     # host discovery on
 | `--output PATH` | Skip the dialog. A folder gets an auto-generated filename; a filename is used as given, with `.txt` added if missing. |
 | `--no-ports` | Host discovery only; skip port scanning (the report drops the Open Ports column). |
 | `--i-have-permission` | Skip the "type yes" confirmation for public ranges. You must have permission to scan them. |
+| `-s`, `--silent` | Quiet, throttled, non-interactive run: no progress bars or status lines, a slower/lower-footprint port scan, and no prompts. Scanning a public range in silent mode still needs `--i-have-permission` as well - silent mode never grants that permission for you. |
 
-Ranges larger than a /24 always ask for confirmation first.
+Ranges larger than a /24 always ask for confirmation first (skipped automatically in `--silent`).
 
 ---
 
@@ -174,6 +177,12 @@ Ranges larger than a /24 always ask for confirmation first.
 When the scan finishes, the tool opens a **folder dialog**. Pick where to save, and the
 report is written there as a `.txt` file. If no dialog is available (for example over
 SSH, or under `sudo` on some desktops), it asks for the folder in the terminal instead.
+
+**Default folder:** if you don't choose a folder — you cancel the dialog, press enter
+without typing anything at the terminal prompt, or run with `--silent` and no
+`--output` — the report is saved automatically into a **`scan reports`** folder inside
+the project directory. That folder is created for you the first time it's needed, so
+there's nothing to set up. Pass `--output` any time you want to save somewhere else instead.
 
 The filename is generated automatically from your **Wi-Fi network name (SSID)** plus
 the date and time:
@@ -193,6 +202,9 @@ MyWiFi_2026-12-12_1430.txt
 `Network_YYYY-MM-DD_HHMM.txt` (for example `Network_2026-12-12_1430.txt`) instead of
 using your Wi-Fi name. Everything else works the same. Linux users on Ethernet, and
 macOS users, also get `Network`, since there is no Wi-Fi name to read.
+
+`scan reports/` is listed in `.gitignore`, so your own saved reports — which contain
+details about your network — are never committed or pushed to GitHub by accident.
 
 ---
 
@@ -222,7 +234,7 @@ Hosts found: 2
 | `discovery.py` | Subnet detection, ARP/TCP host discovery, reverse DNS |
 | `vendor.py` | MAC → manufacturer lookup |
 | `portscan.py` | Threaded port scanner |
-| `report.py` | Report formatting, folder dialog, SSID-based filename, file writing |
+| `report.py` | Report formatting, folder dialog, SSID-based filename, default `scan reports` folder, file writing |
 
 ## Development workflow
 

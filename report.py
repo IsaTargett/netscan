@@ -7,6 +7,11 @@ from datetime import datetime
 
 from tabulate import tabulate
 
+# Default folder for auto-saved reports: "<project dir>/scan reports".
+# Based on this file's own location, so it's the same folder no matter what
+# directory you happen to run the tool from (e.g. under sudo).
+DEFAULT_REPORTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scan reports")
+
 
 def build_report(hosts, subnet, method_note, ports_checked):
     """
@@ -96,13 +101,14 @@ def resolve_save_path(user_input, filename):
     Turn whatever the user gave us into a full file path:
       - a folder (existing, or ending in '/')  -> folder + auto-generated filename
       - a filename or file path                -> kept, but '.txt' is added if missing
-      - nothing / empty                        -> current folder + auto-generated filename
+      - nothing / empty                        -> DEFAULT_REPORTS_DIR + auto-generated filename
+                                                   (created automatically if it doesn't exist yet)
     """
     text = (user_input or "").strip().strip("\"'")  # drop quotes if the path was pasted with them
     text = os.path.expanduser(text)
 
     if not text:
-        return _unique_path(os.path.join(os.getcwd(), filename))
+        return _unique_path(os.path.join(DEFAULT_REPORTS_DIR, filename))
 
     if os.path.isdir(text) or text.endswith(("/", os.sep)):
         return _unique_path(os.path.join(text, filename))
@@ -115,7 +121,9 @@ def resolve_save_path(user_input, filename):
 def ask_save_path():
     """
     Ask the user for a FOLDER to save into (the filename is generated for them).
-    Returns the full file path, or None if the user cancelled the dialog.
+    Returns the full file path. If the user cancels the dialog, or presses enter
+    without typing anything, the report is saved into DEFAULT_REPORTS_DIR
+    ("scan reports" inside the project folder) instead of being discarded.
     If tkinter or a display isn't available (e.g. over SSH), ask in the terminal instead.
     """
     filename = default_filename()
@@ -129,13 +137,13 @@ def ask_save_path():
         folder = filedialog.askdirectory(title=f"Choose a folder to save {filename}")
         root.destroy()
         if not folder:
-            return None                      # user pressed Cancel
-        return resolve_save_path(folder, filename)
+            print(f"No folder chosen - saving into the default '{DEFAULT_REPORTS_DIR}' folder.")
+        return resolve_save_path(folder, filename)   # "" falls back to DEFAULT_REPORTS_DIR
     except Exception:  # tkinter missing, or no display available
         print("(No file dialog available here - type a path instead.)")
         print(f"Report name will be: {filename}")
         try:
-            typed = input("Save in folder (or type a file name) [current folder]: ")
+            typed = input(f"Save in folder (or type a file name) [{DEFAULT_REPORTS_DIR}]: ")
         except EOFError:
             typed = ""
         return resolve_save_path(typed, filename)
