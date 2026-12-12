@@ -51,7 +51,7 @@ Pick your operating system. Both paths need **Python 3.9 or newer**.
 Open a normal terminal (PowerShell or Command Prompt):
 
 ```powershell
-git clone https://github.com/<your-username>/netscan.git
+git clone https://github.com/IsaTargett/netscan.git
 cd netscan
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -80,7 +80,7 @@ sudo apt install python3 python3-venv python3-tk
 **2. Download the project and install the packages**
 
 ```bash
-git clone https://github.com/<your-username>/netscan.git
+git clone https://github.com/IsaTargett/netscan.git
 cd netscan
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -188,7 +188,7 @@ The filename is generated automatically from your **Wi-Fi network name (SSID)** 
 the date and time:
 
 ```
-MyWiFi_2026-12-12_1430.txt
+MyWiFi_YYYY-MM-DD_HHMM.txt
 ```
 
 - The `.txt` extension is always added for you.
@@ -213,16 +213,16 @@ details about your network — are never committed or pushed to GitHub by accide
 ```
 NETWORK SCAN REPORT
 ============================================================
-Scan date  : 2026-12-12 14:03:11
-Subnet     : 192.168.1.0/24
+Scan date  : YYYY-MM-DD 14:00:00
+Subnet     : 192.168.x.x/24
 Hosts found: 2
 ...
 +--------------+-------------------+------------------+-----------+--------------+
 | IP           | MAC               | Vendor           | Hostname  | Open Ports   |
 +==============+===================+==================+===========+==============+
-| 192.168.1.1  | aa:bb:cc:dd:ee:ff | Example Corp     | router    | 53, 80, 443  |
+| 192.168.X.X  | aa:bb:cc:dd:ee:ff | Example Corp     | router    | 53, 80, 443  |
 +--------------+-------------------+------------------+-----------+--------------+
-| 192.168.1.20 | 02:11:22:33:44:55 | Unknown (private/random MAC) | - | -        |
+| 192.168.X.X | 02:11:22:33:44:55 | Unknown (private/random MAC) | - | -        |
 +--------------+-------------------+------------------+-----------+--------------+
 ```
 
@@ -243,7 +243,7 @@ a branch and a pull request:
 
 ```bash
 git checkout main && git pull
-git checkout -b feature/<short-name>      # or fix/<short-name>, docs/<short-name>
+git checkout -b feature/<short-name> # or fix/<short-name>, docs/<short-name> / SHORT NAME IS THE NAME OF THE UPDATE
 # ...edit, commit in small steps...
 git push -u origin feature/<short-name>
 gh pr create --base main --fill
