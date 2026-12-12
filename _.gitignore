@@ -16,6 +16,7 @@ env/
 # Note: we do NOT ignore all *.txt because requirements.txt must be committed.
 netscan_report*.txt
 reports/
+scan reports/
 
 # Editor / OS junk
 .vscode/
