@@ -151,14 +151,15 @@ def _probe_host(ip, timeout):
     return None
 
 
-def tcp_discovery(network, timeout):
+def tcp_discovery(network, timeout, quiet=False):
     """Fallback discovery: try to connect to a few common ports on every address."""
     ips = [str(ip) for ip in network.hosts()] or [str(network.network_address)]  # /32 has no .hosts()
     alive = []
     pool = ThreadPoolExecutor(max_workers=200)
     try:
         futures = [pool.submit(_probe_host, ip, timeout) for ip in ips]
-        for future in tqdm(as_completed(futures), total=len(futures), desc="Probing hosts", unit="host"):
+        for future in tqdm(as_completed(futures), total=len(futures), desc="Probing hosts",
+                           unit="host", disable=quiet):
             if future.result():
                 alive.append(future.result())
     except KeyboardInterrupt:
@@ -192,12 +193,12 @@ def read_arp_cache():
     return table
 
 
-def discover_hosts(network, method, iface, timeout):
+def discover_hosts(network, method, iface, timeout, quiet=False):
     """Run the chosen discovery method. Returns a list of {"ip": ..., "mac": ...}."""
     if method == "arp":
-        return arp_scan(network, iface)
+        return arp_scan(network, iface)  # no progress bar here, so nothing to quiet
 
-    alive = tcp_discovery(network, timeout)
+    alive = tcp_discovery(network, timeout, quiet=quiet)
     cache = read_arp_cache() if method == "tcp-lan" else {}
     hosts = [{"ip": ip, "mac": cache.get(ip, "-")} for ip in alive]  # "-" = MAC unknown
     return sorted(hosts, key=_sort_key)
@@ -214,11 +215,12 @@ def resolve_hostname(ip):
         return "-"
 
 
-def resolve_hostnames(ips):
+def resolve_hostnames(ips, quiet=False):
     """Look up many hostnames at once (lookups can be slow, so we use threads)."""
     names = {}
     with ThreadPoolExecutor(max_workers=32) as pool:
         futures = {pool.submit(resolve_hostname, ip): ip for ip in ips}
-        for future in tqdm(as_completed(futures), total=len(futures), desc="Resolving names", unit="host"):
+        for future in tqdm(as_completed(futures), total=len(futures), desc="Resolving names",
+                           unit="host", disable=quiet):
             names[futures[future]] = future.result()
     return names

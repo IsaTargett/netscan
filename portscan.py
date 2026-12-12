@@ -1,6 +1,7 @@
 """portscan.py - a simple threaded TCP port scanner."""
 
 import socket
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from tqdm import tqdm
@@ -34,8 +35,10 @@ def parse_ports(text):
     return sorted(ports)
 
 
-def is_port_open(ip, port, timeout):
+def is_port_open(ip, port, timeout, delay=0.0):
     """Try a TCP connection. connect_ex returns 0 on success instead of raising."""
+    if delay:
+        time.sleep(delay)  # pace this thread's attempts out, for a quieter/slower scan
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(timeout)
@@ -44,18 +47,22 @@ def is_port_open(ip, port, timeout):
         return False
 
 
-def scan_hosts(ips, ports, timeout, max_workers=100):
+def scan_hosts(ips, ports, timeout, max_workers=100, delay=0.0, quiet=False):
     """
     Scan every port on every host using a pool of threads.
+    delay: extra pause (seconds) before each connection attempt - set this, and
+           pass a smaller max_workers, for a slower, lower-footprint scan.
+    quiet: hide the progress bar when True.
     Returns {ip: [open ports]}.
     """
     open_ports = {ip: [] for ip in ips}
     pool = ThreadPoolExecutor(max_workers=max_workers)
     try:
         # One small job per (host, port) pair; the threads work through them in parallel.
-        futures = {pool.submit(is_port_open, ip, port, timeout): (ip, port)
+        futures = {pool.submit(is_port_open, ip, port, timeout, delay): (ip, port)
                    for ip in ips for port in ports}
-        for future in tqdm(as_completed(futures), total=len(futures), desc="Scanning ports", unit="port"):
+        for future in tqdm(as_completed(futures), total=len(futures), desc="Scanning ports",
+                           unit="port", disable=quiet):
             ip, port = futures[future]
             if future.result():
                 open_ports[ip].append(port)
