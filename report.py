@@ -1,6 +1,8 @@
 """report.py - build the text report, ask where to save it, and write it to disk."""
 
 import os
+import re
+import subprocess
 from datetime import datetime
 
 from tabulate import tabulate
@@ -40,16 +42,83 @@ def build_report(hosts, subnet, method_note, ports_checked):
     return "\n".join(lines) + "\n"
 
 
+def get_ssid():
+    """
+    Return the name of the Wi-Fi network we're connected to (Linux).
+    Returns 'Network' if we're on Ethernet or the lookup fails.
+    """
+    # Method 1: iwgetid prints just the SSID (and nothing if not on Wi-Fi).
+    try:
+        out = subprocess.run(["iwgetid", "-r"], capture_output=True, text=True, timeout=5).stdout.strip()
+        if out:
+            return out
+    except (OSError, subprocess.SubprocessError):
+        pass  # iwgetid isn't installed - try nmcli instead
+
+    # Method 2: nmcli lists Wi-Fi networks; the connected one starts with "yes:".
+    try:
+        out = subprocess.run(["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"],
+                             capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines():
+            if line.startswith("yes:"):
+                ssid = line[4:].replace("\\:", ":").strip()  # nmcli escapes ':' as '\:'
+                if ssid:
+                    return ssid
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    return "Network"
+
+
+def safe_name(text):
+    """Make text safe for a filename: spaces become '_', odd characters are dropped."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", text.strip()).strip("._")
+    return cleaned or "Network"
+
+
 def default_filename():
-    return f"netscan_report_{datetime.now():%Y%m%d_%H%M%S}.txt"
+    """e.g. MyWiFi_2026-12-12_1409.txt  (Wi-Fi name + date + time; always ends in .txt)"""
+    return f"{safe_name(get_ssid())}_{datetime.now():%Y-%m-%d_%H%M}.txt"
+
+
+def _unique_path(path):
+    """If the file already exists, add _2, _3... so we never overwrite an old report."""
+    base, ext = os.path.splitext(path)
+    candidate, n = path, 2
+    while os.path.exists(candidate):
+        candidate = f"{base}_{n}{ext}"
+        n += 1
+    return candidate
+
+
+def resolve_save_path(user_input, filename):
+    """
+    Turn whatever the user gave us into a full file path:
+      - a folder (existing, or ending in '/')  -> folder + auto-generated filename
+      - a filename or file path                -> kept, but '.txt' is added if missing
+      - nothing / empty                        -> current folder + auto-generated filename
+    """
+    text = (user_input or "").strip().strip("\"'")  # drop quotes if the path was pasted with them
+    text = os.path.expanduser(text)
+
+    if not text:
+        return _unique_path(os.path.join(os.getcwd(), filename))
+
+    if os.path.isdir(text) or text.endswith(("/", os.sep)):
+        return _unique_path(os.path.join(text, filename))
+
+    if not text.lower().endswith(".txt"):
+        text += ".txt"
+    return text
 
 
 def ask_save_path():
     """
-    Show a "Save As" dialog. Returns the chosen path, or None if the user cancelled.
+    Ask the user for a FOLDER to save into (the filename is generated for them).
+    Returns the full file path, or None if the user cancelled the dialog.
     If tkinter or a display isn't available (e.g. over SSH), ask in the terminal instead.
     """
-    name = default_filename()
+    filename = default_filename()
     try:
         import tkinter as tk
         from tkinter import filedialog
@@ -57,21 +126,19 @@ def ask_save_path():
         root = tk.Tk()
         root.withdraw()                      # hide the empty main window
         root.attributes("-topmost", True)    # make sure the dialog isn't hidden behind other windows
-        path = filedialog.asksaveasfilename(
-            title="Save scan report",
-            initialfile=name,
-            defaultextension=".txt",
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
-        )
+        folder = filedialog.askdirectory(title=f"Choose a folder to save {filename}")
         root.destroy()
-        return path or None
+        if not folder:
+            return None                      # user pressed Cancel
+        return resolve_save_path(folder, filename)
     except Exception:  # tkinter missing, or no display available
         print("(No file dialog available here - type a path instead.)")
+        print(f"Report name will be: {filename}")
         try:
-            typed = input(f"Save report as [{name}]: ").strip()
+            typed = input("Save in folder (or type a file name) [current folder]: ")
         except EOFError:
             typed = ""
-        return typed or name
+        return resolve_save_path(typed, filename)
 
 
 def write_report(path, text):
