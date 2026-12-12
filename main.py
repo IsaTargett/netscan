@@ -12,7 +12,8 @@ USAGE
   sudo python3 main.py --subnet 192.168.1.0/24
   sudo python3 main.py --ports 22,80,443,8000-8100
   sudo python3 main.py --timeout 0.5          # seconds per connection attempt
-  sudo python3 main.py --output report.txt    # skip the Save As dialog
+  sudo python3 main.py --output ~/Scans       # save into a folder (name auto-generated)
+  sudo python3 main.py --output report        # or a file name (.txt added automatically)
   sudo python3 main.py --no-ports             # host discovery only
   python3 main.py --subnet 203.0.113.0/28 --i-have-permission   # skip public-range prompt
 
@@ -27,7 +28,8 @@ import sys
 from discovery import (ScanError, choose_method, detect_local_network, discover_hosts,
                        is_admin, resolve_hostnames)
 from portscan import DEFAULT_PORTS, parse_ports, scan_hosts
-from report import ask_save_path, build_report, write_report
+from report import (ask_save_path, build_report, default_filename, resolve_save_path,
+                    write_report)
 from vendor import lookup_vendor
 
 METHOD_NOTES = {
@@ -42,7 +44,8 @@ def build_parser():
     p.add_argument("--subnet", help="subnet to scan, e.g. 192.168.1.0/24 (default: auto-detect)")
     p.add_argument("--ports", help="ports to scan, e.g. 22,80,443 or 8000-8100 (default: common ports)")
     p.add_argument("--timeout", type=float, default=0.8, help="seconds per connection attempt (default: 0.8)")
-    p.add_argument("--output", help="save the report to this file (skips the Save As dialog)")
+    p.add_argument("--output", help="save the report to this folder or file (skips the dialog); "
+                                  "a folder gets an auto-generated name, and .txt is always added")
     p.add_argument("--no-ports", action="store_true", help="host discovery only, skip port scanning")
     p.add_argument("--i-have-permission", action="store_true",
                    help="skip the confirmation prompt for public IP ranges (you MUST have permission)")
@@ -151,7 +154,7 @@ def run(args):
     # ---- 5. Report --------------------------------------------------------
     print("\n[4/4] Building report...")
     text = build_report(hosts, network, METHOD_NOTES[method], None if args.no_ports else ports)
-    path = args.output or ask_save_path()
+    path = resolve_save_path(args.output, default_filename()) if args.output else ask_save_path()
     if path is None:
         print("Save cancelled - here is the report instead:\n")
         print(text)
